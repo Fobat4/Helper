@@ -1,0 +1,30 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: |
+          if [ -f project.b64.txt ]; then base64 -d project.b64.txt > project.zip; fi
+          test -f project.zip || { echo "Завантажте project.zip або project.b64.txt у корінь репозиторію"; exit 1; }
+          mkdir proj
+          unzip -q project.zip -d proj
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
+        working-directory: proj
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: floating-assistant-apk
+          path: proj/app/build/outputs/apk/debug/app-debug.apk
+          
